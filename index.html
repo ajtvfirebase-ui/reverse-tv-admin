@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reverse TV — Admin Panel</title>
+  <style>
+    :root {
+      --bg: #0f1117; --surface: #1a1d27; --surface2: #22263a; --border: #2e3350;
+      --accent: #6c63ff; --accent2: #a78bfa; --text: #e2e8f0; --muted: #7b8299;
+      --danger: #ef4444; --success: #22c55e; --warn: #f59e0b; --info: #38bdf8;
+      --radius: 10px; --sidebar-w: 230px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; display: flex; height: 100vh; overflow: hidden; }
+    #sidebar { width: var(--sidebar-w); background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; overflow-y: auto; z-index: 100; }
+    .sidebar-logo { padding: 22px 18px 14px; display: flex; align-items: center; gap: 10px; font-size: 1.1rem; font-weight: 700; color: var(--accent2); border-bottom: 1px solid var(--border); }
+    .sidebar-logo span { font-size: 1.5rem; }
+    .sidebar-section { padding: 10px 12px 4px; font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+    .nav-item { display: flex; align-items: center; gap: 9px; padding: 9px 18px; cursor: pointer; font-size: .88rem; color: var(--muted); border-radius: 7px; margin: 1px 8px; transition: background .15s, color .15s; }
+    .nav-item:hover { background: var(--surface2); color: var(--text); }
+    .nav-item.active { background: var(--accent); color: #fff; }
+    .nav-item .icon { font-size: 1rem; width: 20px; text-align: center; }
+    .sidebar-footer { margin-top: auto; padding: 14px 18px; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 10px; font-size: .8rem; color: var(--muted); }
+    .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .85rem; color: #fff; flex-shrink: 0; }
+    .sidebar-footer .name { font-weight: 600; color: var(--text); font-size: .82rem; }
+    .logout-btn { margin-left: auto; cursor: pointer; color: var(--danger); font-size: 1rem; }
+    #main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    #topbar { height: 56px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 24px; gap: 14px; flex-shrink: 0; }
+    #topbar h2 { font-size: 1rem; font-weight: 600; flex: 1; }
+    #content { flex: 1; overflow-y: auto; padding: 24px; }
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; display: flex; flex-direction: column; gap: 6px; }
+    .stat-card .label { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+    .stat-card .value { font-size: 1.7rem; font-weight: 700; color: var(--text); }
+    .stat-card .icon { font-size: 1.3rem; margin-bottom: 4px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 24px; }
+    .card-header { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .card-header h3 { font-size: .95rem; font-weight: 600; flex: 1; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .83rem; }
+    th { background: var(--surface2); padding: 10px 14px; text-align: left; color: var(--muted); font-weight: 600; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
+    td { padding: 10px 14px; border-top: 1px solid var(--border); vertical-align: middle; }
+    tr:hover td { background: var(--surface2); }
+    .empty-row td { color: var(--muted); text-align: center; padding: 28px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 7px; border: none; cursor: pointer; font-size: .82rem; font-weight: 600; transition: opacity .15s; }
+    .btn:hover { opacity: .85; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 4px 10px; font-size: .76rem; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-warn { background: var(--warn); color: #000; }
+    .pill { border-radius: 20px; padding: 3px 10px; font-size: .72rem; font-weight: 600; display: inline-block; }
+    .pill-green { background: #14532d; color: var(--success); }
+    .pill-red { background: #450a0a; color: var(--danger); }
+    .pill-yellow { background: #451a03; color: var(--warn); }
+    .pill-blue { background: #0c2e4c; color: var(--info); }
+    .pill-gray { background: #1e2235; color: var(--muted); }
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 5px; }
+    input, select, textarea { width: 100%; background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 7px; padding: 9px 12px; font-size: .85rem; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    textarea { resize: vertical; min-height: 80px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .checkbox-group { display: flex; flex-wrap: wrap; gap: 10px; }
+    .checkbox-group label { display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--text); font-size: .82rem; }
+    .checkbox-group input[type=checkbox] { width: auto; }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; }
+    .modal-header { padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .modal-header h3 { font-size: 1rem; font-weight: 600; }
+    .modal-close { cursor: pointer; background: none; border: none; color: var(--muted); font-size: 1.2rem; }
+    .modal-body { padding: 20px; }
+    .modal-footer { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; }
+    #login-screen { position: fixed; inset: 0; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 9999; }
+    .login-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 40px 36px; width: 360px; }
+    .login-card h1 { text-align: center; font-size: 1.4rem; margin-bottom: 6px; color: var(--accent2); }
+    .login-card p { text-align: center; color: var(--muted); font-size: .85rem; margin-bottom: 28px; }
+    .login-tabs { display: flex; gap: 8px; margin-bottom: 22px; }
+    .login-tab { flex: 1; padding: 8px; text-align: center; border-radius: 7px; cursor: pointer; font-size: .83rem; font-weight: 600; border: 1px solid var(--border); color: var(--muted); background: transparent; }
+    .login-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .error-msg { color: var(--danger); font-size: .8rem; margin-top: 8px; text-align: center; min-height: 18px; }
+    .search-input { background: var(--surface2); border: 1px solid var(--border); border-radius: 7px; padding: 7px 12px; color: var(--text); font-size: .82rem; outline: none; width: 200px; }
+    .search-input:focus { border-color: var(--accent); }
+    .hidden { display: none !important; }
+    .actions-cell { display: flex; gap: 6px; flex-wrap: wrap; }
+    .spinner { border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; width: 20px; height: 20px; animation: spin .7s linear infinite; display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+    .toast { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 18px; font-size: .83rem; min-width: 240px; box-shadow: 0 4px 20px rgba(0,0,0,.4); animation: slideIn .2s ease; }
+    .toast.success { border-left: 3px solid var(--success); }
+    .toast.error   { border-left: 3px solid var(--danger); }
+    .toast.info    { border-left: 3px solid var(--info); }
+    @keyframes slideIn { from { transform: translateX(40px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    .img-thumb { width: 36px; height: 36px; border-radius: 6px; object-fit: cover; background: var(--surface2); }
+    .section { display: none; }
+    .section.active { display: block; }
+    .plan-badge { padding: 3px 9px; border-radius: 5px; font-size: .72rem; font-weight: 600; }
+    .plan-free { background: #14532d; color: var(--success); }
+    .plan-paid { background: #312e81; color: var(--accent2); }
+    select option { background: var(--surface); }
+    .analytics-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .analytics-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; text-align: center; }
+    .analytics-card .big { font-size: 2rem; font-weight: 700; color: var(--accent2); }
+    .analytics-card .lbl { font-size: .75rem; color: var(--muted); margin-top: 4px; }
+    .bar-chart { display: flex; align-items: flex-end; gap: 4px; height: 120px; padding: 10px 0; }
+    .bar { flex: 1; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 4px; transition: height .3s; }
+    .source-badge { padding: 2px 8px; border-radius: 4px; font-size: .7rem; font-weight: 600; }
+    .source-badge.on  { background: var(--success); color: #fff; }
+    .source-badge.off { background: var(--surface2); color: var(--muted); }
+    code { background: var(--surface2); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: .8rem; }
+    .notify-form { display: flex; flex-direction: column; gap: 12px; max-width: 480px; }
+  </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-card">
+    <h1>📺 Reverse TV</h1>
+    <p>Sign in to Admin Panel</p>
+    <div class="login-tabs">
+      <button class="login-tab active" onclick="setLoginRole('admin',this)">Admin</button>
+      <button class="login-tab" onclick="setLoginRole('worker',this)">Worker</button>
+    </div>
+    <div class="form-group"><label>Email</label><input type="email" id="l-email" placeholder="admin@reversetv.com" /></div>
+    <div class="form-group"><label>Password</label><input type="password" id="l-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()" /></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:4px" onclick="doLogin()">Sign In</button>
+    <p class="error-msg" id="l-err"></p>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div class="sidebar-logo"><span>📺</span> Reverse TV</div>
+  <div class="sidebar-section">Overview</div>
+  <div class="nav-item active" onclick="nav('dashboard',this)"><span class="icon">📊</span> Dashboard</div>
+  <div class="sidebar-section">Content</div>
+  <div class="nav-item" onclick="nav('channels',this)"><span class="icon">📡</span> Channels</div>
+  <div class="nav-item" onclick="nav('chorder',this)"><span class="icon">↕️</span> Channel Order</div>
+  <div class="nav-item" onclick="nav('sources',this)"><span class="icon">🔌</span> Source Viewer</div>
+  <div class="nav-item" onclick="nav('categories',this)"><span class="icon">🗂️</span> Categories</div>
+  <div class="nav-item" onclick="nav('vod',this)"><span class="icon">🎬</span> VOD</div>
+  <div class="nav-item" onclick="nav('vodcats',this)"><span class="icon">🏷️</span> VOD Categories</div>
+  <div class="sidebar-section">Users</div>
+  <div class="nav-item" onclick="nav('users',this)"><span class="icon">👥</span> Users</div>
+  <div class="nav-item" onclick="nav('streams',this)"><span class="icon">📺</span> User Streams</div>
+  <div class="nav-item" onclick="nav('subscriptions',this)"><span class="icon">🎫</span> Subscriptions</div>
+  <div class="sidebar-section">Payments</div>
+  <div class="nav-item" onclick="nav('payments',this)"><span class="icon">💰</span> Payments</div>
+  <div class="nav-item" onclick="nav('plans',this)"><span class="icon">💳</span> Plans</div>
+  <div class="nav-item" onclick="nav('affiliate',this)"><span class="icon">💸</span> Affiliate</div>
+  <div class="nav-item" onclick="nav('crypto',this)"><span class="icon">🇱🇧</span> Crypto Sellers</div>
+  <div class="nav-item" onclick="nav('isp',this)"><span class="icon">🔑</span> ISP Codes</div>
+  <div class="sidebar-section">Reports</div>
+  <div class="nav-item" onclick="nav('reports',this)"><span class="icon">🚨</span> Reports</div>
+  <div class="nav-item" onclick="nav('suggestions',this)"><span class="icon">💡</span> Suggestions</div>
+  <div class="sidebar-section">Analytics</div>
+  <div class="nav-item" onclick="nav('analytics',this)"><span class="icon">📈</span> Analytics</div>
+  <div class="nav-item" onclick="nav('logs',this)"><span class="icon">📋</span> Logs</div>
+  <div class="sidebar-section">Settings</div>
+  <div class="nav-item" onclick="nav('workers',this)"><span class="icon">👷</span> Workers</div>
+  <div class="nav-item" onclick="nav('appversion',this)"><span class="icon">📱</span> App Version</div>
+  <div class="nav-item" onclick="nav('settings',this)"><span class="icon">⚙️</span> Settings</div>
+  <div class="sidebar-footer">
+    <div class="avatar" id="av">A</div>
+    <div><div class="name" id="uname">Admin</div><div style="font-size:.72rem;color:var(--muted)">Super Administrator</div></div>
+    <span class="logout-btn" onclick="doLogout()" title="Logout">🚪</span>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <div id="topbar"><h2 id="page-title">Dashboard</h2></div>
+  <div id="content">
+
+    <!-- DASHBOARD -->
+    <div class="section active" id="s-dashboard">
+      <div class="stat-grid">
+        <div class="stat-card"><div class="icon">👥</div><div class="label">Total Users</div><div class="value" id="st-users">—</div></div>
+        <div class="stat-card"><div class="icon">📡</div><div class="label">Channels</div><div class="value" id="st-channels">—</div></div>
+        <div class="stat-card"><div class="icon">💳</div><div class="label">Plans</div><div class="value" id="st-plans">—</div></div>
+        <div class="stat-card"><div class="icon">🗂️</div><div class="label">Categories</div><div class="value" id="st-cats">—</div></div>
+        <div class="stat-card"><div class="icon">🎫</div><div class="label">Subscriptions</div><div class="value" id="st-subs">—</div></div>
+        <div class="stat-card"><div class="icon">💰</div><div class="label">Pending Payments</div><div class="value" id="st-pay">—</div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>Recent Users</h3></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Email</th><th>Username</th><th>Status</th></tr></thead>
+          <tbody id="tb-recent"><tr class="empty-row"><td colspan="3"><span class="spinner"></span></td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- CHANNELS -->
+    <div class="section" id="s-channels">
+      <div class="card">
+        <div class="card-header">
+          <h3>All Channels</h3>
+          <input class="search-input" placeholder="Search..." oninput="filterTb(this.value,'tb-channels',1)" />
+          <button class="btn btn-outline btn-sm" onclick="exportCSV('tb-channels','channels.csv')">⬇ Export</button>
+          <button class="btn btn-primary btn-sm" onclick="openM('m-channel')">+ Add Channel</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th></th><th>Name</th><th>Category</th><th>Quality</th><th>Type</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="tb-channels"><tr class="empty-row"><td colspan="7"><span class="spinner"></span></td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- CHANNEL ORDER -->
+    <div class="section" id="s-chorder">
+      <div class="card">
+        <div class="card-header"><h3>↕️ Channel Order</h3><small style="color:var(--muted)">Drag rows to reorder</small><button class="btn btn-primary btn-sm" onclick="saveOrder()">💾 Save Order</button></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>#</th><th>Logo</th><th>Name</th><th>Category</th></tr></thead>
+          <tbody id="tb-order"><tr class="empty-row"><td colspan="4">Loading...</td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- SOURCES -->
+    <div class="section" id="s-sources">
+      <div class="card">
+        <div class="card-header">
+          <h3>🔌 Source Viewer</h3>
+          <select id="src-to" style="width:auto"><option value="1">Source 1</option><option value="2">Source 2</option><option value="3">Source 3</option></select>
+          <button class="btn btn-warn btn-sm" onclick="bulkSrc()">Apply to Selected</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th><input type="checkbox" id="sv-all" onchange="selAll('sv-all','sv-cb')"/></th><th>Channel</th><th>Source 1</th><th>Source 2</th><th>Source 3</th><th>Active</th></tr></thead>
+          <tbody id="tb-sources"><tr class="empty-row"><td colspan="6"><span class="spinner"></span></td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- CATEGORIES -->
+    <div class="section" id="s-categories">
+      <div class="card">
+        <div class="card-header"><h3>Categories</h3><button class="btn btn-primary btn-sm" onclick="openM('m-cat')">+ Add Category</button></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Name</th><th>Arabic Name</th><th>Icon</th><th>Actions</th></tr></thead>
+          <tbody id="tb-cats"><tr class="empty-row"><td colspan="4"><span class="spinner"></span></td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- VOD -->
+    <div class="section" id="s-vod">
+      <div style="display:flex;gap:10px;margin-bottom:16px">
+        <button class="btn btn-primary" id="vt-m" onclick="vodTab('movies')">🎬 Movies</button>
+        <button class="btn btn-outline" id="vt-s" onclick="vodTab('series')">📺 Series</button>
+      </div>
+      <div class="card" id="vc-movies">
+        <div class="card-header"><h3>🎬 Movies</h3><button class="btn btn-primary btn-sm" onclick="openM('m-vod','movie')">+ Add Movie</button></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Poster</th><th>Title</th><th>Year</th><th>Genre</th><th>Access</th><th>Actions</th></tr></thead>
+          <tbody id="tb-movies"><tr class="empty-row"><td colspan="6"><span class="spinner"></span></td></tr></tbody>
+        </table></div>
+      </div>
+      <div class="card hidden" id="vc-series">
+        <div class="card-header"><h3>📺 Series</h3><button class="btn btn-primary btn-sm" onclick="openM('m-vod','series')">+ Add Series</button></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Poster</th><th>Title</th><th>Year</th><th>Genre</th><th>Episodes</th><th>Actions</th></tr></thead>
+          <tbody id="tb-series"><tr class="empty-row"><td colspan="6"><span class="spinner"></span></td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- VOD CATS -->
+    <div class="section" id="s-vodcats">
+      <div class="card">
+        <div class="card-header"><h3>🏷️ VOD Categories</h3><button class="btn btn-primary btn-sm" onclick="openM('m-vodcat')">+ Add Category</button></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Name</th><th>Color</th><th>Actions</th></tr></thead>
+          <tbody id="tb-vodcats"><tr class="empty-row"><td colspan="3"><span class="spinner"></span></td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- USERS -->
+    <div class="section" id="s-users">
+      <div class="card">
+        <div class="card-header">
+          <h3>All Users</h3>
+          <input class="search-input" placeholder="Search..." oninput="filterTb(this.value,'tb-users',0)" />
+          <button class="btn btn-primary btn-sm" onclick="openM('m-user')">+ Add User</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Email</th><th>Username</th><th>Role</th><th>Status</th><th>Referred By</th><th>ISP</th><th>Actions</th></tr></thead>
+          <tbody id="tb-users"><tr class="empty-row"><td colspan="7"><span class="spinner"></span></td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- STREAMS -->
+    <div class="section" id="s-streams">
+      <div class="card">
+        <div class="card-header"><h3>📺 User Streams</h3></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>User</th><th>Channel</th><th>Quality</th><th>Started</th></tr></thead>
+          <tbody id="tb-streams"><tr class="empty-row"><td colspan="4">No active streams.</td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- SUBSCRIPTIONS -->
+    <div class="section" id="s-subscriptions">
+      <div class="card">
+        <div class="card-header"><h3>🎫 Active Subscriptions</h3></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Username</th><th>Email</th><th>Plan</th><th>Expires</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="tb-subs"><tr class="empty-row"><td colspan="6"><span class="spinner"></span></td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- PAYMENTS -->
+    <div class="section" id="s-payments">
+      <div class="card">
+        <div class="card-header"><h3>💰 Payment Requests</h3></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>User</th><th>Plan</th><th>Amount</th><th>Method</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="tb-payments"><tr class="empty-row"><td colspan="7"><span class="spinner"></span></td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- PLANS -->
+    <div class="section" id="s-plans">
+      <div class="card">
+        <div class="card-header"><h3>💳 Plans</h3><button class="btn btn-primary btn-sm" onclick="openM('m-plan')">+ Add Plan</button></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Name</th><th>Price</th><th>Duration</th><th>Description</th><th>Actions</th></tr></thead>
+          <tbody id="tb-plans"><tr class="empty-row"><td colspan="5"><span class="spinner"></span></td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- AFFILIATE -->
+    <div class="section" id="s-affiliate">
+      <div class="card">
+        <div class="card-header"><h3>💸 Affiliate & Wallets</h3></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>User</th><th>Referral Code</th><th>Referred Users</th><th>Wallet Balance</th><th>Actions</th></tr></thead>
+          <tbody id="tb-aff"><tr class="empty-row"><td colspan="5"><span class="spinner"></span></td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- CRYPTO -->
+    <div class="section" id="s-crypto">
+      <div class="card">
+        <div class="card-header"><h3>🇱🇧 Lebanese Crypto Sellers</h3><button class="btn btn-primary btn-sm" onclick="openM('m-crypto')">+ Add Seller</button></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>#</th><th>Name</th><th>Hours</th><th>Description</th><th>Actions</th></tr></thead>
+          <tbody id="tb-crypto"><tr class="empty-row"><td colspan="5"><span class="spinner"></span></td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ISP -->
+    <div class="section" id="s-isp">
+      <div class="card">
+        <div class="card-header"><h3>🔑 ISP Codes</h3><button class="btn btn-primary btn-sm" onclick="openM('m-isp')">+ Add Code</button></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Code</th><th>Description</th><th>Used By</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="tb-isp"><tr class="empty-row"><td colspan="5"><span class="spinner"></span></td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- REPORTS -->
+    <div class="section" id="s-reports">
+      <div class="card">
+        <div class="card-header"><h3>🚨 User Reports</h3></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Time</th><th>User</th><th>Channel</th><th>Type</th><th>Message</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="tb-reports"><tr class="empty-row"><td colspan="7"><span class="spinner"></span></td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- SUGGESTIONS -->
+    <div class="section" id="s-suggestions">
+      <div class="card">
+        <div class="card-header"><h3>💡 Suggestions</h3></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Time</th><th>User</th><th>Type</th><th>Suggestion</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="tb-sugg"><tr class="empty-row"><td colspan="6"><span class="spinner"></span></td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ANALYTICS -->
+    <div class="section" id="s-analytics">
+      <div class="analytics-grid">
+        <div class="analytics-card"><div class="big" id="an-views">—</div><div class="lbl">Total Views</div></div>
+        <div class="analytics-card"><div class="big" id="an-unique">—</div><div class="lbl">Unique Viewers</div></div>
+        <div class="analytics-card"><div class="big" id="an-time">—</div><div class="lbl">Watch Time (hrs)</div></div>
+        <div class="analytics-card"><div class="big" id="an-avg">—</div><div class="lbl">Avg Session (min)</div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>📅 Views by Day</h3></div>
+        <div style="padding:14px"><div class="bar-chart" id="an-bars"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>🏆 Top Channels</h3></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>#</th><th>Channel</th><th>Views</th><th>Watch Time</th></tr></thead>
+          <tbody id="tb-ana"><tr class="empty-row"><td colspan="4">No data.</td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- LOGS -->
+    <div class="section" id="s-logs">
+      <div class="card">
+        <div class="card-header">
+          <h3>📋 Logs</h3>
+          <select id="log-filter" onchange="loadLogs()" style="width:auto">
+            <option value="">All Types</option><option>Payment</option><option>User</option><option>Channel</option><option>Plan</option><option>Subscription</option><option>Settings</option>
+          </select>
+          <button class="btn btn-danger btn-sm" onclick="clearLogs()">🗑 Clear Logs</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Time</th><th>Type</th><th>Action</th><th>Details</th><th>Admin</th></tr></thead>
+          <tbody id="tb-logs"><tr class="empty-row"><td colspan="5"><span class="spinner"></span></td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- WORKERS -->
+    <div class="section" id="s-workers">
+      <div class="card">
+        <div class="card-header"><h3>👷 Workers</h3><button class="btn btn-primary btn-sm" onclick="openM('m-worker')">+ Add Worker</button></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Username</th><th>Permissions</th><th>Created</th><th>Actions</th></tr></thead>
+          <tbody id="tb-workers"><tr class="empty-row"><td colspan="4"><span class="spinner"></span></td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- APP VERSION -->
+    <div class="section" id="s-appversion">
+      <div class="card" style="max-width:480px">
+        <div class="card-header"><h3>📱 App Version & Update</h3></div>
+        <div class="modal-body">
+          <div class="form-group"><label>Current Version</label><input id="av-ver" placeholder="1.0.0" /></div>
+          <div class="form-group"><label>APK Download URL</label><input id="av-url" placeholder="https://..." /></div>
+          <button class="btn btn-primary" onclick="saveAppVer()">Save Version</button>
+        </div>
+      </div>
+      <div class="card" style="max-width:480px;margin-top:20px">
+        <div class="card-header"><h3>🔔 Send Notification to All Users</h3></div>
+        <div class="modal-body">
+          <div class="form-group"><label>Title</label><input id="nt-title" /></div>
+          <div class="form-group"><label>Message</label><textarea id="nt-msg"></textarea></div>
+          <button class="btn btn-primary" onclick="sendNotif()">📤 Send to All Users</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="section" id="s-settings">
+      <div class="card" style="max-width:480px">
+        <div class="card-header"><h3>⚙️ App Settings</h3></div>
+        <div class="modal-body">
+          <div class="form-group"><label>App Name</label><input id="set-name" value="Reverse TV" /></div>
+          <div class="form-group"><label>Support Email</label><input id="set-email" /></div>
+          <div class="form-group"><label>Primary Color</label><input type="color" id="set-color" value="#6c63ff" /></div>
+          <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ MODALS ══ -->
+<div class="modal-overlay hidden" id="m-channel">
+  <div class="modal">
+    <div class="modal-header"><h3>Add Channel</h3><button class="modal-close" onclick="closeM('m-channel')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row"><div class="form-group"><label>Name (EN)</label><input id="c-name" /></div><div class="form-group"><label>Name (AR)</label><input id="c-nmar" /></div></div>
+      <div class="form-group"><label>Logo URL</label><input id="c-logo" /></div>
+      <div class="form-row">
+        <div class="form-group"><label>Category</label><select id="c-cat"><option value="">— Select —</option></select></div>
+        <div class="form-group"><label>Quality</label><select id="c-qual"><option>SD</option><option>HD</option><option>4K</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Status</label><select id="c-stat"><option>Active</option><option>Offline</option></select></div>
+        <div class="form-group"><label>Type</label><select id="c-type"><option value="free">🆓 Free</option><option value="paid">💳 Paid</option></select></div>
+      </div>
+      <div class="form-group"><label>Source 1 URL</label><input id="c-s1" /></div>
+      <div class="form-group"><label>Source 2 URL (optional)</label><input id="c-s2" /></div>
+      <div class="form-group"><label>Source 3 URL (optional)</label><input id="c-s3" /></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline" onclick="closeM('m-channel')">Cancel</button><button class="btn btn-primary" onclick="saveChannel()">Save Channel</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="m-cat">
+  <div class="modal">
+    <div class="modal-header"><h3>Add Category</h3><button class="modal-close" onclick="closeM('m-cat')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row"><div class="form-group"><label>Name (EN)</label><input id="cat-en" /></div><div class="form-group"><label>Name (AR)</label><input id="cat-ar" /></div></div>
+      <div class="form-group"><label>Icon URL</label><input id="cat-icon" /></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline" onclick="closeM('m-cat')">Cancel</button><button class="btn btn-primary" onclick="saveCat()">Save</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="m-plan">
+  <div class="modal">
+    <div class="modal-header"><h3>Add Plan</h3><button class="modal-close" onclick="closeM('m-plan')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Plan Name</label><input id="p-name" /></div>
+      <div class="form-row"><div class="form-group"><label>Price ($)</label><input id="p-price" type="number" /></div><div class="form-group"><label>Duration (days)</label><input id="p-days" type="number" /></div></div>
+      <div class="form-group"><label>Description</label><textarea id="p-desc"></textarea></div>
+      <div class="form-group"><label>Payment URL</label><input id="p-url" /></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline" onclick="closeM('m-plan')">Cancel</button><button class="btn btn-primary" onclick="savePlan()">Save</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="m-user">
+  <div class="modal">
+    <div class="modal-header"><h3>Add User</h3><button class="modal-close" onclick="closeM('m-user')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row"><div class="form-group"><label>Username</label><input id="u-uname" /></div><div class="form-group"><label>Email</label><input id="u-email" type="email" /></div></div>
+      <div class="form-row"><div class="form-group"><label>Password</label><input id="u-pass" type="password" /></div><div class="form-group"><label>Phone</label><input id="u-phone" /></div></div>
+      <div class="form-row">
+        <div class="form-group"><label>Role</label><select id="u-role"><option value="user">User</option><option value="admin">Admin</option></select></div>
+        <div class="form-group"><label>Status</label><select id="u-stat"><option>Active</option><option>Suspended</option></select></div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline" onclick="closeM('m-user')">Cancel</button><button class="btn btn-primary" onclick="saveUser()">Add User</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="m-edituser">
+  <div class="modal">
+    <div class="modal-header"><h3>Edit User</h3><button class="modal-close" onclick="closeM('m-edituser')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="eu-id" />
+      <div class="form-group"><label>Username</label><input id="eu-uname" /></div>
+      <div class="form-group"><label>Email</label><input id="eu-email" type="email" /></div>
+      <div class="form-row">
+        <div class="form-group"><label>Role</label><select id="eu-role"><option value="user">User</option><option value="admin">Admin</option></select></div>
+        <div class="form-group"><label>Status</label><select id="eu-stat"><option>Active</option><option>Pending</option><option>Suspended</option><option>Banned</option></select></div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline" onclick="closeM('m-edituser')">Cancel</button><button class="btn btn-primary" onclick="updateUser()">Save Changes</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="m-worker">
+  <div class="modal">
+    <div class="modal-header"><h3>Add Worker</h3><button class="modal-close" onclick="closeM('m-worker')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Username</label><input id="w-uname" /></div>
+      <div class="form-group"><label>Password</label><input id="w-pass" type="password" /></div>
+      <div class="form-group"><label>Permissions</label>
+        <div class="checkbox-group">
+          <label><input type="checkbox" class="wp" value="users"/> Users</label>
+          <label><input type="checkbox" class="wp" value="channels"/> Channels</label>
+          <label><input type="checkbox" class="wp" value="vod"/> VOD</label>
+          <label><input type="checkbox" class="wp" value="payments"/> Payments</label>
+          <label><input type="checkbox" class="wp" value="subscriptions"/> Subscriptions</label>
+          <label><input type="checkbox" class="wp" value="reports"/> Reports</label>
+          <label><input type="checkbox" class="wp" value="analytics"/> Analytics</label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline" onclick="closeM('m-worker')">Cancel</button><button class="btn btn-primary" onclick="saveWorker()">Save Worker</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="m-isp">
+  <div class="modal">
+    <div class="modal-header"><h3>Add ISP Code</h3><button class="modal-close" onclick="closeM('m-isp')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Code</label><input id="i-code" /></div>
+      <div class="form-group"><label>Description</label><input id="i-desc" /></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline" onclick="closeM('m-isp')">Cancel</button><button class="btn btn-primary" onclick="saveISP()">Save Code</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="m-crypto">
+  <div class="modal">
+    <div class="modal-header"><h3>Add Crypto Seller</h3><button class="modal-close" onclick="closeM('m-crypto')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Name</label><input id="cr-name" /></div>
+      <div class="form-group"><label>Phone</label><input id="cr-phone" /></div>
+      <div class="form-group"><label>Hours</label><input id="cr-hours" /></div>
+      <div class="form-group"><label>Description</label><textarea id="cr-desc"></textarea></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline" onclick="closeM('m-crypto')">Cancel</button><button class="btn btn-primary" onclick="saveCrypto()">Save</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="m-vodcat">
+  <div class="modal">
+    <div class="modal-header"><h3>Add VOD Category</h3><button class="modal-close" onclick="closeM('m-vodcat')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Name</label><input id="vc-name" /></div>
+      <div class="form-group"><label>Color</label><input type="color" id="vc-color" value="#6c63ff" /></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline" onclick="closeM('m-vodcat')">Cancel</button><button class="btn btn-primary" onclick="saveVodCat()">Save</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="m-vod">
+  <div class="modal">
+    <div class="modal-header"><h3 id="vod-mtitle">Add Movie</h3><button class="modal-close" onclick="closeM('m-vod')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="vod-mtype" />
+      <div class="form-group"><label>Title</label><input id="vod-title" /></div>
+      <div class="form-row"><div class="form-group"><label>Year</label><input id="vod-year" type="number" /></div><div class="form-group"><label>Genre</label><input id="vod-genre" /></div></div>
+      <div class="form-group"><label>Poster URL</label><input id="vod-poster" /></div>
+      <div class="form-group"><label>Stream URL</label><input id="vod-url" /></div>
+      <div class="form-group"><label>Access</label><select id="vod-access"><option value="free">🆓 Free</option><option value="paid">💰 Paid</option></select></div>
+      <div class="form-group"><label>Description</label><textarea id="vod-desc"></textarea></div>
+      <div class="form-group"><label>Actors</label><input id="vod-actors" /></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline" onclick="closeM('m-vod')">Cancel</button><button class="btn btn-primary" onclick="saveVod()">Save</button></div>
+  </div>
+</div>
+
+<div class="toast-container" id="tc"></div>
+
+<!-- FIREBASE -->
+<script type="module">
+import { initializeApp }                                           from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, collection, doc, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+// ════════════════════════════════════════════════
+//  🔥  PASTE YOUR FIREBASE CONFIG HERE
+// ════════════════════════════════════════════════
+const firebaseConfig = {
+    apiKey:            "AIzaSyB3bgKVbJRqTYC4qc-fEbQhPXaOgL5mURM",
+    authDomain:        "reverse-tv-45b91.firebaseapp.com",
+    projectId:         "reverse-tv-45b91",
+    storageBucket:     "reverse-tv-45b91.firebasestorage.app",
+    messagingSenderId: "973621506411",
+    appId:             "1:973621506411:web:27a6b1672bf9a1a8285c2e"
+};
+// ════════════════════════════════════════════════
+
+const app  = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db   = getFirestore(app);
+
+// Expose helpers globally
+window._db  = db;
+window._del = (col,id) => deleteDoc(doc(db,col,id));
+window._upd = (col,id,d) => updateDoc(doc(db,col,id),d);
+window._fs  = { collection, doc, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc, query, orderBy, limit, serverTimestamp };
+
+onAuthStateChanged(auth, async user => {
+  if (user) {
+    const snap = await getDoc(doc(db,'users',user.uid));
+    const data = snap.data()||{};
+    if (!['admin','worker'].includes(data.role)) { await signOut(auth); return; }
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('av').textContent   = (data.username||user.email||'A')[0].toUpperCase();
+    document.getElementById('uname').textContent = data.username||user.email;
+    window._me = { uid:user.uid, email:user.email, ...data };
+    loadDashboard();
+  } else {
+    document.getElementById('login-screen').classList.remove('hidden');
+  }
+});
+
+window.doLogin = async () => {
+  const e2 = document.getElementById('l-err');
+  e2.textContent = '';
+  try { await signInWithEmailAndPassword(auth, document.getElementById('l-email').value.trim(), document.getElementById('l-pass').value); }
+  catch(e){ e2.textContent = e.message; }
+};
+window.doLogout = () => signOut(auth);
+
+// ─── Helpers ───────────────────────────────────
+const pill = (s) => {
+  const m = { active:'pill-green',Active:'pill-green',approved:'pill-green',resolved:'pill-green',added:'pill-green',pending:'pill-yellow',new:'pill-blue',reviewed:'pill-blue',offline:'pill-red',Offline:'pill-red',suspended:'pill-red',Suspended:'pill-red',banned:'pill-red',Banned:'pill-red',expired:'pill-red' };
+  return `<span class="pill ${m[s]||'pill-gray'}">${s}</span>`;
+};
+const fmtDate = ts => ts ? new Date(ts.toDate()).toLocaleDateString() : '—';
+const fmtDateTime = ts => ts ? new Date(ts.toDate()).toLocaleString() : '—';
+async function log(type,action,details=''){
+  await addDoc(collection(db,'logs'),{type,action,details,admin:window._me?.email||'',createdAt:serverTimestamp()});
+}
+window._log = log;
+
+// ─── DASHBOARD ─────────────────────────────────
+window.loadDashboard = async () => {
+  for(const [c,id] of [['users','st-users'],['channels','st-channels'],['plans','st-plans'],['categories','st-cats'],['subscriptions','st-subs'],['payments','st-pay']]){
+    getDocs(collection(db,c)).then(s=>document.getElementById(id).textContent=s.size);
+  }
+  const snap = await getDocs(query(collection(db,'users'),orderBy('createdAt','desc'),limit(5)));
+  const tb = document.getElementById('tb-recent');
+  tb.innerHTML = snap.empty ? '<tr class="empty-row"><td colspan="3">No users yet.</td></tr>' : '';
+  snap.forEach(d=>{ const u=d.data(); tb.innerHTML+=`<tr><td>${u.email||'—'}</td><td>${u.username||'—'}</td><td>${pill(u.status||'active')}</td></tr>`; });
+};
+
+// ─── CHANNELS ──────────────────────────────────
+window.loadChannels = async () => {
+  const snap = await getDocs(collection(db,'channels'));
+  const tb = document.getElementById('tb-channels');
+  tb.innerHTML = snap.empty ? '<tr class="empty-row"><td colspan="7">No channels.</td></tr>' : '';
+  snap.forEach(d=>{ const c=d.data(); tb.innerHTML+=`<tr>
+    <td><img class="img-thumb" src="${c.logo||''}" onerror="this.src=''" /></td>
+    <td>${c.name||'—'}</td><td>${c.category||'—'}</td><td>${c.quality||'SD'}</td>
+    <td><span class="plan-badge ${c.type==='paid'?'plan-paid':'plan-free'}">${c.type==='paid'?'Paid':'Free'}</span></td>
+    <td>${pill(c.status||'Active')}</td>
+    <td class="actions-cell"><button class="btn btn-danger btn-sm" onclick="window._del('channels','${d.id}').then(()=>{toast('Deleted','error');loadChannels()})">🗑</button></td>
+  </tr>`; });
+  // fill cat select
+  const cs = await getDocs(collection(db,'categories'));
+  const sel = document.getElementById('c-cat');
+  sel.innerHTML = '<option value="">— Select —</option>';
+  cs.forEach(d=>sel.innerHTML+=`<option>${d.data().name}</option>`);
+};
+window.saveChannel = async () => {
+  const o = {name:document.getElementById('c-name').value,nameAr:document.getElementById('c-nmar').value,logo:document.getElementById('c-logo').value,category:document.getElementById('c-cat').value,quality:document.getElementById('c-qual').value,status:document.getElementById('c-stat').value,type:document.getElementById('c-type').value,source1:document.getElementById('c-s1').value,source2:document.getElementById('c-s2').value,source3:document.getElementById('c-s3').value,activeSource:1,order:9999,createdAt:serverTimestamp()};
+  if(!o.name){toast('Name required','error');return;}
+  await addDoc(collection(db,'channels'),o); log('Channel','Add Channel',o.name);
+  toast('Channel added','success'); closeM('m-channel'); loadChannels();
+};
+
+// ─── CATEGORIES ────────────────────────────────
+window.loadCats = async () => {
+  const snap = await getDocs(collection(db,'categories'));
+  const tb = document.getElementById('tb-cats');
+  tb.innerHTML = snap.empty ? '<tr class="empty-row"><td colspan="4">No categories.</td></tr>' : '';
+  snap.forEach(d=>{ const c=d.data(); tb.innerHTML+=`<tr><td>${c.name||'—'}</td><td>${c.nameAr||'—'}</td><td><img class="img-thumb" src="${c.icon||''}" onerror="this.src=''" /></td><td class="actions-cell"><button class="btn btn-danger btn-sm" onclick="window._del('categories','${d.id}').then(()=>{toast('Deleted','error');loadCats()})">🗑</button></td></tr>`; });
+};
+window.saveCat = async () => {
+  const o={name:document.getElementById('cat-en').value,nameAr:document.getElementById('cat-ar').value,icon:document.getElementById('cat-icon').value,createdAt:serverTimestamp()};
+  if(!o.name){toast('Name required','error');return;}
+  await addDoc(collection(db,'categories'),o); toast('Category added','success'); closeM('m-cat'); loadCats();
+};
+
+// ─── PLANS ─────────────────────────────────────
+window.loadPlans = async () => {
+  const snap = await getDocs(collection(db,'plans'));
+  const tb = document.getElementById('tb-plans');
+  tb.innerHTML = snap.empty ? '<tr class="empty-row"><td colspan="5">No plans.</td></tr>' : '';
+  snap.forEach(d=>{ const p=d.data(); tb.innerHTML+=`<tr><td>${p.name||'—'}</td><td>$${p.price||0}</td><td>${p.days||0} days</td><td>${p.description||'—'}</td><td class="actions-cell"><button class="btn btn-danger btn-sm" onclick="window._del('plans','${d.id}').then(()=>{toast('Deleted','error');loadPlans()})">🗑</button></td></tr>`; });
+};
+window.savePlan = async () => {
+  const o={name:document.getElementById('p-name').value,price:parseFloat(document.getElementById('p-price').value)||0,days:parseInt(document.getElementById('p-days').value)||0,description:document.getElementById('p-desc').value,payUrl:document.getElementById('p-url').value,createdAt:serverTimestamp()};
+  if(!o.name){toast('Name required','error');return;}
+  await addDoc(collection(db,'plans'),o); log('Plan','Add Plan',o.name);
+  toast('Plan added','success'); closeM('m-plan'); loadPlans();
+};
+
+// ─── USERS ─────────────────────────────────────
+window.loadUsers = async () => {
+  const snap = await getDocs(collection(db,'users'));
+  const tb = document.getElementById('tb-users');
+  tb.innerHTML = snap.empty ? '<tr class="empty-row"><td colspan="7">No users.</td></tr>' : '';
+  snap.forEach(d=>{ const u=d.data(); tb.innerHTML+=`<tr><td>${u.email||'—'}</td><td>${u.username||'—'}</td><td><span class="pill ${u.role==='admin'?'pill-blue':'pill-gray'}">${u.role||'user'}</span></td><td>${pill(u.status||'active')}</td><td>${u.referredBy||'—'}</td><td>${u.isp||'—'}</td><td class="actions-cell"><button class="btn btn-outline btn-sm" onclick="openEditUser('${d.id}')">✏️</button><button class="btn btn-danger btn-sm" onclick="window._del('users','${d.id}').then(()=>{toast('Deleted','error');loadUsers()})">🗑</button></td></tr>`; });
+};
+window.saveUser = async () => {
+  const o={username:document.getElementById('u-uname').value,email:document.getElementById('u-email').value,phone:document.getElementById('u-phone').value,role:document.getElementById('u-role').value,status:document.getElementById('u-stat').value,createdAt:serverTimestamp()};
+  if(!o.email){toast('Email required','error');return;}
+  await addDoc(collection(db,'users'),o); log('User','Add User',o.email);
+  toast('User added','success'); closeM('m-user'); loadUsers();
+};
+window.openEditUser = async id => {
+  const d = await getDoc(doc(db,'users',id)); const u=d.data();
+  document.getElementById('eu-id').value    = id;
+  document.getElementById('eu-uname').value = u.username||'';
+  document.getElementById('eu-email').value = u.email||'';
+  document.getElementById('eu-role').value  = u.role||'user';
+  document.getElementById('eu-stat').value  = u.status||'Active';
+  openM('m-edituser');
+};
+window.updateUser = async () => {
+  const id=document.getElementById('eu-id').value;
+  await updateDoc(doc(db,'users',id),{username:document.getElementById('eu-uname').value,email:document.getElementById('eu-email').value,role:document.getElementById('eu-role').value,status:document.getElementById('eu-stat').value});
+  toast('User updated','success'); closeM('m-edituser'); loadUsers();
+};
+
+// ─── SUBSCRIPTIONS ─────────────────────────────
+window.loadSubs = async () => {
+  const snap = await getDocs(collection(db,'subscriptions'));
+  const tb = document.getElementById('tb-subs');
+  tb.innerHTML = snap.empty ? '<tr class="empty-row"><td colspan="6">No subscriptions.</td></tr>' : '';
+  snap.forEach(d=>{ const s=d.data(); const exp=fmtDate(s.expiresAt); const active=s.expiresAt&&s.expiresAt.toDate()>new Date(); tb.innerHTML+=`<tr><td>${s.username||'—'}</td><td>${s.email||'—'}</td><td>${s.plan||'—'}</td><td>${exp}</td><td>${active?'<span class="pill pill-green">Active</span>':'<span class="pill pill-red">Expired</span>'}</td><td class="actions-cell"><button class="btn btn-danger btn-sm" onclick="window._del('subscriptions','${d.id}').then(()=>{toast('Deleted','error');loadSubs()})">🗑</button></td></tr>`; });
+};
+
+// ─── PAYMENTS ──────────────────────────────────
+window.loadPayments = async () => {
+  const snap = await getDocs(collection(db,'payments'));
+  const tb = document.getElementById('tb-payments');
+  tb.innerHTML = snap.empty ? '<tr class="empty-row"><td colspan="7">No payments.</td></tr>' : '';
+  snap.forEach(d=>{ const p=d.data(); tb.innerHTML+=`<tr><td>${p.user||'—'}</td><td>${p.plan||'—'}</td><td>$${p.amount||0}</td><td>${p.method||'—'}</td><td>${fmtDate(p.createdAt)}</td><td>${pill(p.status||'pending')}</td><td class="actions-cell"><button class="btn btn-success btn-sm" onclick="window._upd('payments','${d.id}',{status:'approved'}).then(()=>{toast('Approved','success');loadPayments()})">✓ Approve</button><button class="btn btn-danger btn-sm" onclick="window._upd('payments','${d.id}',{status:'rejected'}).then(()=>{toast('Rejected','error');loadPayments()})">✗ Reject</button></td></tr>`; });
+};
+
+// ─── ISP CODES ─────────────────────────────────
+window.loadISP = async () => {
+  const snap = await getDocs(collection(db,'ispCodes'));
+  const tb = document.getElementById('tb-isp');
+  tb.innerHTML = snap.empty ? '<tr class="empty-row"><td colspan="5">No ISP codes.</td></tr>' : '';
+  snap.forEach(d=>{ const c=d.data(); tb.innerHTML+=`<tr><td><code>${c.code||'—'}</code></td><td>${c.description||'—'}</td><td>${c.usedBy||'—'}</td><td>${c.used?'<span class="pill pill-red">Used</span>':'<span class="pill pill-green">Available</span>'}</td><td class="actions-cell"><button class="btn btn-danger btn-sm" onclick="window._del('ispCodes','${d.id}').then(()=>{toast('Deleted','error');loadISP()})">🗑</button></td></tr>`; });
+};
+window.saveISP = async () => {
+  const o={code:document.getElementById('i-code').value,description:document.getElementById('i-desc').value,used:false,createdAt:serverTimestamp()};
+  if(!o.code){toast('Code required','error');return;}
+  await addDoc(collection(db,'ispCodes'),o); toast('ISP Code added','success'); closeM('m-isp'); loadISP();
+};
+
+// ─── CRYPTO ────────────────────────────────────
+window.loadCrypto = async () => {
+  const snap = await getDocs(collection(db,'cryptoSellers'));
+  const tb = document.getElementById('tb-crypto');
+  tb.innerHTML = snap.empty ? '<tr class="empty-row"><td colspan="5">No sellers.</td></tr>' : '';
+  let i=1; snap.forEach(d=>{ const s=d.data(); tb.innerHTML+=`<tr><td>${i++}</td><td>${s.name||'—'}</td><td>${s.hours||'—'}</td><td>${s.description||'—'}</td><td class="actions-cell"><button class="btn btn-danger btn-sm" onclick="window._del('cryptoSellers','${d.id}').then(()=>{toast('Deleted','error');loadCrypto()})">🗑</button></td></tr>`; });
+};
+window.saveCrypto = async () => {
+  const o={name:document.getElementById('cr-name').value,phone:document.getElementById('cr-phone').value,hours:document.getElementById('cr-hours').value,description:document.getElementById('cr-desc').value,createdAt:serverTimestamp()};
+  if(!o.name){toast('Name required','error');return;}
+  await addDoc(collection(db,'cryptoSellers'),o); toast('Seller added','success'); closeM('m-crypto'); loadCrypto();
+};
+
+// ─── AFFILIATE ─────────────────────────────────
+window.loadAffiliate = async () => {
+  const snap = await getDocs(collection(db,'wallets'));
+  const tb = document.getElementById('tb-aff');
+  tb.innerHTML = snap.empty ? '<tr class="empty-row"><td colspan="5">No data.</td></tr>' : '';
+  snap.forEach(d=>{ const w=d.data(); tb.innerHTML+=`<tr><td>${w.user||'—'}</td><td><code>${w.referralCode||'—'}</code></td><td>${w.referredCount||0}</td><td>$${(w.balance||0).toFixed(2)}</td><td class="actions-cell"><button class="btn btn-warn btn-sm" onclick="window._upd('wallets','${d.id}',{balance:0}).then(()=>{toast('Reset','info');loadAffiliate()})">Reset</button></td></tr>`; });
+};
+
+// ─── VOD ───────────────────────────────────────
+window.loadVOD = async () => {
+  for(const [col,tb] of [['movies','tb-movies'],['series','tb-series']]){
+    const snap = await getDocs(collection(db,col));
+    const el = document.getElementById(tb);
+    el.innerHTML = snap.empty ? `<tr class="empty-row"><td colspan="6">No ${col}.</td></tr>` : '';
+    snap.forEach(d=>{ const m=d.data(); el.innerHTML+=`<tr><td><img class="img-thumb" src="${m.poster||''}" onerror="this.src=''" /></td><td>${m.title||'—'}</td><td>${m.year||'—'}</td><td>${m.genre||'—'}</td><td>${col==='series'?(m.episodes||[]).length:'<span class="plan-badge '+(m.access==='paid'?'plan-paid':'plan-free')+'">'+(m.access==='paid'?'Paid':'Free')+'</span>'}</td><td class="actions-cell"><button class="btn btn-danger btn-sm" onclick="window._del('${col}','${d.id}').then(()=>{toast('Deleted','error');loadVOD()})">🗑</button></td></tr>`; });
+  }
+};
+window.saveVod = async () => {
+  const type = document.getElementById('vod-mtype').value;
+  const o={title:document.getElementById('vod-title').value,year:parseInt(document.getElementById('vod-year').value)||0,genre:document.getElementById('vod-genre').value,poster:document.getElementById('vod-poster').value,streamUrl:document.getElementById('vod-url').value,access:document.getElementById('vod-access').value,description:document.getElementById('vod-desc').value,actors:document.getElementById('vod-actors').value,createdAt:serverTimestamp()};
+  if(!o.title){toast('Title required','error');return;}
+  await addDoc(collection(db,type==='series'?'series':'movies'),o);
+  toast('Saved','success'); closeM('m-vod'); loadVOD();
+};
+
+// ─── VOD CATS ──────────────────────────────────
+window.loadVodCats = async () => {
+  const snap = await getDocs(collection(db,'vodCategories'));
+  const tb = document.getElementById('tb-vodcats');
+  tb.innerHTML = snap.empty ? '<tr class="empty-row"><td colspan="3">No categories.</td></tr>' : '';
+  snap.forEach(d=>{ const c=d.data(); tb.innerHTML+=`<tr><td>${c.name||'—'}</td><td><span style="background:${c.color};padding:2px 12px;border-radius:5px;font-size:.75rem">${c.color}</span></td><td class="actions-cell"><button class="btn btn-danger btn-sm" onclick="window._del('vodCategories','${d.id}').then(()=>{toast('Deleted','error');loadVodCats()})">🗑</button></td></tr>`; });
+};
+window.saveVodCat = async () => {
+  const o={name:document.getElementById('vc-name').value,color:document.getElementById('vc-color').value,createdAt:serverTimestamp()};
+  if(!o.name){toast('Name required','error');return;}
+  await addDoc(collection(db,'vodCategories'),o); toast('Saved','success'); closeM('m-vodcat'); loadVodCats();
+};
+
+// ─── WORKERS ───────────────────────────────────
+window.loadWorkers = async () => {
+  const snap = await getDocs(collection(db,'workers'));
+  const tb = document.getElementById('tb-workers');
+  tb.innerHTML = snap.empty ? '<tr class="empty-row"><td colspan="4">No workers.</td></tr>' : '';
+  snap.forEach(d=>{ const w=d.data(); tb.innerHTML+=`<tr><td>${w.username||'—'}</td><td>${(w.permissions||[]).join(', ')}</td><td>${fmtDate(w.createdAt)}</td><td class="actions-cell"><button class="btn btn-danger btn-sm" onclick="window._del('workers','${d.id}').then(()=>{toast('Deleted','error');loadWorkers()})">🗑</button></td></tr>`; });
+};
+window.saveWorker = async () => {
+  const perms=[...document.querySelectorAll('.wp:checked')].map(e=>e.value);
+  const o={username:document.getElementById('w-uname').value,password:document.getElementById('w-pass').value,permissions:perms,createdAt:serverTimestamp()};
+  if(!o.username){toast('Username required','error');return;}
+  await addDoc(collection(db,'workers'),o); toast('Worker added','success'); closeM('m-worker'); loadWorkers();
+};
+
+// ─── SOURCES ───────────────────────────────────
+window.loadSources = async () => {
+  const snap = await getDocs(collection(db,'channels'));
+  const tb = document.getElementById('tb-sources');
+  tb.innerHTML = snap.empty ? '<tr class="empty-row"><td colspan="6">No channels.</td></tr>' : '';
+  snap.forEach(d=>{ const c=d.data(); tb.innerHTML+=`<tr><td><input type="checkbox" class="sv-cb" data-id="${d.id}"/></td><td>${c.name||'—'}</td><td>${c.source1?`<a href="${c.source1}" target="_blank" style="color:var(--info);font-size:.75rem">🔗</a>`:'—'}</td><td>${c.source2?`<a href="${c.source2}" target="_blank" style="color:var(--info);font-size:.75rem">🔗</a>`:'—'}</td><td>${c.source3?`<a href="${c.source3}" target="_blank" style="color:var(--info);font-size:.75rem">🔗</a>`:'—'}</td><td><span class="source-badge on">S${c.activeSource||1}</span></td></tr>`; });
+};
+window.bulkSrc = async () => {
+  const src=parseInt(document.getElementById('src-to').value);
+  const cbs=[...document.querySelectorAll('.sv-cb:checked')];
+  for(const cb of cbs) await updateDoc(doc(db,'channels',cb.dataset.id),{activeSource:src});
+  toast(`Updated ${cbs.length} channel(s)`,'success'); loadSources();
+};
+
+// ─── CHANNEL ORDER ─────────────────────────────
+window.loadOrder = async () => {
+  const snap = await getDocs(collection(db,'channels'));
+  let rows=[]; snap.forEach(d=>rows.push({id:d.id,...d.data()}));
+  rows.sort((a,b)=>(a.order||999)-(b.order||999));
+  const tb = document.getElementById('tb-order'); tb.innerHTML='';
+  rows.forEach((c,i)=>{ tb.innerHTML+=`<tr draggable="true" data-id="${c.id}" ondragstart="ds(event)" ondragover="dov(event)" ondrop="drp(event)"><td style="color:var(--muted)">${i+1}</td><td><img class="img-thumb" src="${c.logo||''}" onerror="this.src=''" /></td><td>${c.name||'—'}</td><td>${c.category||'—'}</td></tr>`; });
+};
+let _ds=null;
+window.ds=e=>{ _ds=e.currentTarget; };
+window.dov=e=>e.preventDefault();
+window.drp=e=>{ e.preventDefault(); const t=e.currentTarget.closest('tr'); if(!t||t===_ds)return; const tb=t.parentNode; if([...tb.children].indexOf(_ds)<[...tb.children].indexOf(t)) tb.insertBefore(_ds,t.nextSibling); else tb.insertBefore(_ds,t); [...tb.querySelectorAll('tr')].forEach((r,i)=>r.querySelector('td').textContent=i+1); };
+window.saveOrder = async () => {
+  const rows=[...document.querySelectorAll('#tb-order tr')];
+  for(let i=0;i<rows.length;i++) if(rows[i].dataset.id) await updateDoc(doc(db,'channels',rows[i].dataset.id),{order:i});
+  toast('Order saved','success');
+};
+
+// ─── REPORTS ───────────────────────────────────
+window.loadReports = async () => {
+  const snap = await getDocs(collection(db,'reports'));
+  const tb = document.getElementById('tb-reports');
+  tb.innerHTML = snap.empty ? '<tr class="empty-row"><td colspan="7">No reports.</td></tr>' : '';
+  snap.forEach(d=>{ const r=d.data(); tb.innerHTML+=`<tr><td style="font-size:.75rem">${fmtDate(r.createdAt)}</td><td>${r.user||'—'}</td><td>${r.channel||'—'}</td><td>${r.type||'—'}</td><td>${r.message||'—'}</td><td>${pill(r.status||'new')}</td><td class="actions-cell"><button class="btn btn-success btn-sm" onclick="window._upd('reports','${d.id}',{status:'resolved'}).then(()=>{toast('Resolved','success');loadReports()})">✓</button><button class="btn btn-danger btn-sm" onclick="window._del('reports','${d.id}').then(()=>{toast('Deleted','error');loadReports()})">🗑</button></td></tr>`; });
+};
+
+// ─── SUGGESTIONS ───────────────────────────────
+window.loadSuggestions = async () => {
+  const snap = await getDocs(collection(db,'suggestions'));
+  const tb = document.getElementById('tb-sugg');
+  tb.innerHTML = snap.empty ? '<tr class="empty-row"><td colspan="6">No suggestions.</td></tr>' : '';
+  snap.forEach(d=>{ const s=d.data(); tb.innerHTML+=`<tr><td style="font-size:.75rem">${fmtDate(s.createdAt)}</td><td>${s.user||'—'}</td><td>${s.type||'—'}</td><td>${s.suggestion||'—'}</td><td>${pill(s.status||'new')}</td><td class="actions-cell"><button class="btn btn-success btn-sm" onclick="window._upd('suggestions','${d.id}',{status:'added'}).then(()=>{toast('Marked','success');loadSuggestions()})">✓</button><button class="btn btn-danger btn-sm" onclick="window._del('suggestions','${d.id}').then(()=>{toast('Deleted','error');loadSuggestions()})">🗑</button></td></tr>`; });
+};
+
+// ─── ANALYTICS ─────────────────────────────────
+window.loadAnalytics = async () => {
+  const snap = await getDocs(collection(db,'analytics'));
+  let views=0,unique=new Set(),time=0,dayMap={};
+  snap.forEach(d=>{ const a=d.data(); views++; if(a.userId)unique.add(a.userId); time+=a.watchTime||0; const day=a.createdAt?new Date(a.createdAt.toDate()).toLocaleDateString():'?'; dayMap[day]=(dayMap[day]||0)+1; });
+  document.getElementById('an-views').textContent  = views;
+  document.getElementById('an-unique').textContent = unique.size;
+  document.getElementById('an-time').textContent   = (time/60).toFixed(1);
+  document.getElementById('an-avg').textContent    = views?(time/views).toFixed(1):'0';
+  const days=Object.entries(dayMap).slice(-7); const max=Math.max(...days.map(d=>d[1]),1);
+  document.getElementById('an-bars').innerHTML = days.map(([d,v])=>`<div class="bar" style="height:${(v/max)*100}%" title="${d}: ${v}"></div>`).join('');
+};
+
+// ─── LOGS ──────────────────────────────────────
+window.loadLogs = async () => {
+  const filter = document.getElementById('log-filter').value;
+  const snap = await getDocs(query(collection(db,'logs'),orderBy('createdAt','desc'),limit(100)));
+  const tb = document.getElementById('tb-logs');
+  let rows=[]; snap.forEach(d=>rows.push({id:d.id,...d.data()}));
+  if(filter) rows=rows.filter(r=>r.type===filter);
+  tb.innerHTML = rows.length ? '' : '<tr class="empty-row"><td colspan="5">No logs.</td></tr>';
+  rows.forEach(r=>{ tb.innerHTML+=`<tr><td style="font-size:.75rem;color:var(--muted)">${fmtDateTime(r.createdAt)}</td><td><span class="pill pill-blue">${r.type}</span></td><td>${r.action}</td><td>${r.details||'—'}</td><td>${r.admin||'—'}</td></tr>`; });
+};
+window.clearLogs = async () => {
+  const snap = await getDocs(collection(db,'logs'));
+  for(const d of snap.docs) await deleteDoc(doc(db,'logs',d.id));
+  toast('Logs cleared','info'); loadLogs();
+};
+
+// ─── APP VERSION ───────────────────────────────
+window.loadAppVer = async () => {
+  const d = await getDoc(doc(db,'settings','appVersion'));
+  if(d.exists()){ document.getElementById('av-ver').value=d.data().version||''; document.getElementById('av-url').value=d.data().apkUrl||''; }
+};
+window.saveAppVer = async () => {
+  await setDoc(doc(db,'settings','appVersion'),{version:document.getElementById('av-ver').value,apkUrl:document.getElementById('av-url').value,updatedAt:serverTimestamp()});
+  log('Settings','Update App Version',document.getElementById('av-ver').value);
+  toast('Saved','success');
+};
+window.sendNotif = async () => {
+  const t=document.getElementById('nt-title').value, m=document.getElementById('nt-msg').value;
+  if(!t||!m){toast('Title and message required','error');return;}
+  await addDoc(collection(db,'notifications'),{title:t,message:m,createdAt:serverTimestamp()});
+  log('Notification','Send Notification',t); toast('Notification sent','success');
+  document.getElementById('nt-title').value=''; document.getElementById('nt-msg').value='';
+};
+
+// ─── SETTINGS ──────────────────────────────────
+window.loadSettings = async () => {
+  const d = await getDoc(doc(db,'settings','app'));
+  if(d.exists()){ document.getElementById('set-name').value=d.data().name||'Reverse TV'; document.getElementById('set-email').value=d.data().supportEmail||''; document.getElementById('set-color').value=d.data().color||'#6c63ff'; }
+};
+window.saveSettings = async () => {
+  await setDoc(doc(db,'settings','app'),{name:document.getElementById('set-name').value,supportEmail:document.getElementById('set-email').value,color:document.getElementById('set-color').value,updatedAt:serverTimestamp()});
+  log('Settings','Update App Settings',''); toast('Settings saved','success');
+};
+</script>
+
+<script>
+// ══ UI helpers ══
+const loaders = {
+  dashboard:'loadDashboard', channels:'loadChannels', chorder:'loadOrder',
+  sources:'loadSources', categories:'loadCats', vod:'loadVOD', vodcats:'loadVodCats',
+  users:'loadUsers', streams:null, subscriptions:'loadSubs',
+  payments:'loadPayments', plans:'loadPlans', affiliate:'loadAffiliate',
+  crypto:'loadCrypto', isp:'loadISP', reports:'loadReports',
+  suggestions:'loadSuggestions', analytics:'loadAnalytics', logs:'loadLogs',
+  workers:'loadWorkers', appversion:'loadAppVer', settings:'loadSettings'
+};
+
+window.nav = (id, el) => {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('s-'+id)?.classList.add('active');
+  if(el) el.classList.add('active');
+  document.getElementById('page-title').textContent = el?.textContent?.trim()||id;
+  const fn = loaders[id]; if(fn && window[fn]) window[fn]();
+};
+
+window.openM = (id, extra) => {
+  if(id==='m-vod'){ document.getElementById('vod-mtype').value=extra||'movie'; document.getElementById('vod-mtitle').textContent=extra==='series'?'Add Series':'Add Movie'; }
+  document.getElementById(id)?.classList.remove('hidden');
+};
+window.closeM = id => document.getElementById(id)?.classList.add('hidden');
+
+window.setLoginRole = (role, el) => {
+  document.querySelectorAll('.login-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+};
+
+window.vodTab = tab => {
+  document.getElementById('vc-movies').classList.toggle('hidden', tab!=='movies');
+  document.getElementById('vc-series').classList.toggle('hidden', tab!=='series');
+  document.getElementById('vt-m').className='btn '+(tab==='movies'?'btn-primary':'btn-outline');
+  document.getElementById('vt-s').className='btn '+(tab==='series'?'btn-primary':'btn-outline');
+};
+
+window.toast = (msg, type='info') => {
+  const el=document.createElement('div'); el.className=`toast ${type}`; el.textContent=msg;
+  document.getElementById('tc').appendChild(el); setTimeout(()=>el.remove(),3000);
+};
+
+window.filterTb = (val, tbId, col) => {
+  document.querySelectorAll(`#${tbId} tr`).forEach(r=>{
+    const c=r.cells?.[col]; r.style.display=(!val||(c&&c.textContent.toLowerCase().includes(val.toLowerCase())))?'':'none';
+  });
+};
+
+window.exportCSV = (tbId, filename) => {
+  const csv=[...document.querySelectorAll(`#${tbId} tr`)].map(r=>[...r.cells].map(c=>`"${c.textContent.trim()}"`).join(',')).join('\n');
+  Object.assign(document.createElement('a'),{href:'data:text/csv,'+encodeURIComponent(csv),download:filename}).click();
+};
+
+window.selAll = (masterId, cbClass) => {
+  const checked=document.getElementById(masterId).checked;
+  document.querySelectorAll('.'+cbClass).forEach(cb=>cb.checked=checked);
+};
+
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(o=>{
+  o.addEventListener('click', e=>{ if(e.target===o) o.classList.add('hidden'); });
+});
+</script>
+</body>
+</html>
